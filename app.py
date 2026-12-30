@@ -26,7 +26,7 @@ COLORS = {k: v[1] for k, v in INFO.items()}
 
 @st.cache_resource
 def load_bundle():
-    return joblib.load(ROOT / "model" / "cosmic_model.pkl")
+        return joblib.load(ROOT / "cosmic_model.pkl")
 
 
 @st.cache_data(ttl=86400, show_spinner=False)
