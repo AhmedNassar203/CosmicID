@@ -1,4 +1,5 @@
 import base64
+import math
 from pathlib import Path
 import joblib
 import pandas as pd
@@ -84,13 +85,13 @@ sample = sample.assign(**{"class": sample["class"].str.upper()})
 
 FIELDS = BANDS + ["redshift"]
 for f in FIELDS:
-    st.session_state.setdefault(f, float(sample[f].median()))
+    st.session_state.setdefault(f, f"{sample[f].median():.5f}")
 
 
 def load_example(label):
     row = sample[sample["class"] == label].sample(1).iloc[0]
     for f in FIELDS:
-        st.session_state[f] = float(row[f])
+        st.session_state[f] = f"{row[f]:.5f}"
 
 
 st.subheader("Object measurements")
@@ -101,12 +102,18 @@ for col, (label, info) in zip(st.columns(3), INFO.items()):
 with st.form("inputs"):
     cols = st.columns(3)
     for n, f in enumerate(FIELDS):
-        cols[n % 3].number_input("Redshift" if f == "redshift" else f"{f} magnitude",
-                                 key=f, format="%.5f", step=0.01)
+        cols[n % 3].text_input("Redshift" if f == "redshift" else f"{f} magnitude", key=f)
     go_btn = st.form_submit_button("Predict Object", type="primary")
 
 if go_btn:
-    values = {f: st.session_state[f] for f in FIELDS}
+    try:   # text boxes keep English digits in every browser language
+        values = {f: float(st.session_state[f].replace("\u066b", ".").replace(",", ".")) for f in FIELDS}
+        if not all(math.isfinite(v) for v in values.values()):
+            raise ValueError
+    except ValueError:
+        st.session_state.pop("last", None)
+        st.error("Please enter a number in every field.")
+        st.stop()
     for a, b in zip(BANDS[:-1], BANDS[1:]):      # same colour indices as training
         values[f"{a}-{b}"] = values[a] - values[b]
     st.session_state["last"] = values
